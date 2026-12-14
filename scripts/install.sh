@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# 把本仓库 plugins/ 下的插件安装到插件根目录。
+#
+# 仓库按插件拆分：每个插件自成一包（plugins/<名称>），可以整包装，也可以只挑其中几个装。
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=common.sh
+. "$HERE/common.sh"
+
+usage() {
+  cat <<'EOF'
+用法：
+  ./scripts/install.sh                      # 复制安装 plugins/ 下的全部插件
+  ./scripts/install.sh --list               # 列出仓库里的插件，不安装
+  ./scripts/install.sh --only ask_image     # 只安装指定插件；可逗号分隔或重复 --only
+  ./scripts/install.sh --all                # 显式安装全部（默认；会重置 --only）
+  ./scripts/install.sh --link               # 软链接（开发用，修改立即生效）
+  ./scripts/install.sh --force              # 覆盖已有安装
+  ./scripts/install.sh /custom/plugins      # 安装到自定义插件根目录
+
+默认目标：${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins/<插件名>
+EOF
+}
+
+FORCE=0
+LINK=0
+LIST_ONLY=0
+SELECT=""
+POSITIONAL=()
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --force) FORCE=1; shift ;;
+    --link) LINK=1; shift ;;
+    --all) SELECT=""; shift ;;
+    --only)
+      if [ "$#" -lt 2 ] || [ -z "$2" ]; then
+        echo "--only 需要一个插件名，例如 --only ask_image 或 --only ask_image,guard-email" >&2
+        exit 1
+      fi
+      # 允许多次 --only，累加成逗号分隔的列表。
+      if [ -z "$SELECT" ]; then SELECT="$2"; else SELECT="$SELECT,$2"; fi
+      shift 2
+      ;;
+    --only=*)
+      if [ -z "$SELECT" ]; then SELECT="${1#--only=}"; else SELECT="$SELECT,${1#--only=}"; fi
+      shift
+      ;;
+    --list) LIST_ONLY=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    -*) echo "未知参数：$1" >&2; usage >&2; exit 1 ;;
+    *) POSITIONAL+=("$1"); shift ;;
+  esac
+done
+
+SRC="$(cd "$HERE/.." && pwd)"
+SRC_PLUGINS="$SRC/plugins"
+DEST_ROOT="${POSITIONAL[0]:-$(default_plugins_root)}"
+
+discover_plugins "$SRC_PLUGINS"
+
+if [ "$LIST_ONLY" -eq 1 ]; then
+  echo "可安装插件（$SRC_PLUGINS）："
+  for i in "${!PLUGIN_NAMES[@]}"; do
+    printf '  %-14s %-8s %s\n' "${PLUGIN_NAMES[$i]}" "${PLUGIN_VERSIONS[$i]}" "${PLUGIN_DESCRIPTIONS[$i]}"
+  done
+  exit 0
+fi
+
+select_plugins "$SELECT"
+
+# 先整体检查冲突，避免装到一半失败。
+CONFLICTS=()
+for name in "${PLUGIN_NAMES[@]}"; do
+  dest="$DEST_ROOT/$name"
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    CONFLICTS+=("$name")
+  fi
+done
+if [ "${#CONFLICTS[@]}" -gt 0 ] && [ "$FORCE" -ne 1 ]; then
+  echo "以下插件已存在于 $DEST_ROOT：${CONFLICTS[*]}" >&2
+  echo "如需覆盖，请运行：$0 --force（软链接请用 --force --link）" >&2
+  exit 1
+fi
+
+mkdir -p "$DEST_ROOT"
+
+if [ "$LINK" -eq 1 ] && { [ "$(uname -s)" = "Windows_NT" ] || [[ "${OS:-}" == Windows_NT ]]; }; then
+  echo "Windows 下软链接可能需要开发者模式或管理员权限；失败时请改用复制安装。" >&2
+fi
+
+for i in "${!PLUGIN_DIRS[@]}"; do
+  dir="${PLUGIN_DIRS[$i]}"
+  name="${PLUGIN_NAMES[$i]}"
+  dest="$DEST_ROOT/$name"
+
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    rm -rf "$dest"
+  fi
+
+  if [ "$LINK" -eq 1 ]; then
+    ln -s "$dir" "$dest"
+    echo "已创建软链接：$dest -> $dir"
+  else
+    mkdir -p "$dest"
+    tar -C "$dir" \
+      --exclude=.git \
+      --exclude=.venv \
+      --exclude=__pycache__ \
+      --exclude='*.pyc' \
+      --exclude=.pytest_cache \
+      -cf - . | tar -C "$dest" -xf -
+    # 安装后的脚本需要可执行位；tar 已保留权限，这里兜底。
+    find "$dest" -type f \( -name '*.py' -o -name '*.sh' \) \
+      -path '*/scripts/*' -exec chmod +x {} + 2>/dev/null || true
+    find "$dest/hooks" -type f -name '*.py' -exec chmod +x {} + 2>/dev/null || true
+    echo "已复制 $name 到 $dest"
+  fi
+done
+
+echo
+echo "已安装插件：${PLUGIN_NAMES[*]}（$DEST_ROOT）"
+echo "未安装的插件不会加载；需要更多插件时重跑本脚本并加 --only <名称>。"
+echo "下一步："
+if [ "$DEST_ROOT" = "$(ohmo_plugins_root)" ]; then
+  echo "  * 已安装到 ohmo 工作区，启动 ohmo 即可加载（运行 /plugin 查看）"
+else
+  echo "  * 启动 oh，运行 /plugin 或 /reload-plugins 确认已加载"
+fi
+if [ "$LINK" -eq 0 ]; then
+  echo "  * 开发时可用 ./scripts/install.sh --link 软链接安装，改代码后无需重装"
+fi
+case " ${PLUGIN_NAMES[*]} " in
+  *" guard-email "*)
+    echo "  * guard-email：配置 SMTP 后可运行 /guard-email:email status 验证（见插件 examples/）"
+    ;;
+esac
