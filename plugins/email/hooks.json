@@ -1,0 +1,11 @@
+{
+  "pre_tool_use": [
+    {
+      "type": "command",
+      "command": "for d in \"${OPENHARNESS_EMAIL_ROOT:-}\" \"${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins\" \"${OHMO_WORKSPACE:-$HOME/.ohmo}/plugins\" \"$PWD/.openharness/plugins\"; do [ -n \"$d\" ] || continue; for f in \"$d/hooks/email_hook.py\" \"$d\"/*/hooks/email_hook.py; do if [ -f \"$f\" ]; then exec python3 \"$f\"; fi; done; done; echo \"[email][WARN] 未找到 email_hook.py：本次工具调用未经邮件安全拦截（fail-open）。请检查安装或设置 OPENHARNESS_EMAIL_ROOT。\" >&2; exit 0",
+      "timeout_seconds": 10,
+      "block_on_failure": true,
+      "priority": 90
+    }
+  ]
+}

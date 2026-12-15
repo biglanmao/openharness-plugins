@@ -11,7 +11,7 @@ OpenHarness 提供的运行时。
 | 插件 | 类型 | 能力 |
 | --- | --- | --- |
 | [`ask_image`](plugins/ask_image/README.md) | 工具 | 就图片内容回答一个具体问题，适合读取报错、按钮文案、表格等定向信息 |
-| [`email`](plugins/email/README.md) | 工具 + 命令 | 通过 SMTP 发送文本与文件附件，附配置向导和 `/email:email` 命令 |
+| [`email`](plugins/email/README.md) | 工具 + 命令 + hook | 通过 SMTP 发送文本与文件附件，附配置向导、`/email:email` 命令和邮件外发安全拦截 |
 
 每个插件的用法、配置与注意事项见各自的 README：
 
@@ -105,7 +105,7 @@ oh
 在 `oh` 中运行：
 
 ```text
-/plugin            # 列表里应出现已安装的插件，如 ask_image 0.1.0、email 0.1.0
+/plugin            # 列表里应出现已安装的插件，如 ask_image 0.1.0、email 0.2.0
 /reload-plugins    # 修改插件或重新安装后重新加载
 ```
 
@@ -161,8 +161,12 @@ cp -R plugins/ask_image "${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins/"
 │   └── email/
 │       ├── README.md
 │       ├── plugin.json
+│       ├── hooks.json
+│       ├── hooks/email_hook.py
+│       ├── policies/default.json
 │       ├── tools/send_email.py
 │       ├── lib/mailer.py
+│       ├── lib/email_guard.py
 │       ├── scripts/email-config.py
 │       ├── commands/email.md
 │       └── examples/email.example.json
@@ -172,6 +176,7 @@ cp -R plugins/ask_image "${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins/"
 │   ├── update.sh
 │   └── uninstall.sh
 └── tests/
+    ├── test_email_guard.py
     ├── test_plugin_layout.py
     └── test_lifecycle_scripts.py
 ```

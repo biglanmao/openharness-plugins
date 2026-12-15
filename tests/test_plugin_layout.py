@@ -106,8 +106,12 @@ class PluginLayoutTest(unittest.TestCase):
         plugin = PLUGINS / "email"
         for relative in (
             "plugin.json",
+            "hooks.json",
+            "hooks/email_hook.py",
+            "policies/default.json",
             "tools/send_email.py",
             "lib/mailer.py",
+            "lib/email_guard.py",
             "scripts/email-config.py",
             "commands/email.md",
             "examples/email.example.json",
@@ -116,6 +120,7 @@ class PluginLayoutTest(unittest.TestCase):
         manifest = json.loads((plugin / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["name"], "email")
         self.assertEqual(manifest.get("tools_dir", "tools"), "tools")
+        self.assertEqual(manifest.get("hooks_file"), "hooks.json")
 
     def test_ask_image_plugin_layout(self) -> None:
         plugin = PLUGINS / "ask_image"

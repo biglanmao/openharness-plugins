@@ -1,11 +1,15 @@
 {
   "name": "email",
   "source": "openharness-plugins",
-  "version": "0.1.0",
-  "description": "guard 配套的邮箱通知插件：send_email 工具通过 SMTP 发送文本与文件附件，附 SMTP 配置向导与 /email:email 斜杠命令。可单独安装；建议与 guard 一起安装——敏感附件与私钥外发的拦截由 guard 的策略提供。",
+  "version": "0.2.0",
+  "description": "邮箱通知插件：send_email 工具通过 SMTP 发送文本与文件附件，附 SMTP 配置向导、/email:email 斜杠命令以及邮件外发安全保护（凭据附件、正文私钥、SMTP 授权码）。",
   "install_hint": "配置 SMTP 后可运行 /email:email status 验证（见插件 examples/）",
+  "hook_root_env": "OPENHARNESS_EMAIL_ROOT",
+  "uninstall_hint": "email 的 hook 已不再加载；若曾设置 OPENHARNESS_EMAIL_ROOT，可一并清理。",
   "enabled_by_default": true,
   "tools_dir": "tools",
+  "hooks_file": "hooks.json",
+  "hooks": "hooks.json",
   "author": {
     "name": "biglanmao",
     "url": "https://github.com/biglanmao/guard"

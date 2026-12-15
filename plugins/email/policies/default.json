@@ -1,0 +1,44 @@
+{
+  "mode": "enforce",
+  "rules": [
+    {
+      "id": "email-sensitive-attachment",
+      "description": "禁止通过邮件发送凭据或私钥文件",
+      "action": "deny",
+      "tools": [
+        "send_email"
+      ],
+      "fields": [
+        "attachments"
+      ],
+      "regex": "(?:^|[/\\\\])(?:\\.env(?:\\.(?!example\\b|sample\\b|template\\b|dist\\b)[\\w.-]+)?|\\.ssh[/\\\\]id_\\w+|\\.aws[/\\\\]credentials|\\.git-credentials|\\.netrc|\\.kube[/\\\\]config)(?=$|[\\s\"'|;&)])",
+      "reason": "禁止通过邮件外发凭据或私钥文件。请移除该附件，或由用户手动处理。"
+    },
+    {
+      "id": "private-key-material",
+      "description": "拦截邮件正文中的私钥内容",
+      "action": "deny",
+      "tools": [
+        "send_email"
+      ],
+      "fields": [
+        "body"
+      ],
+      "regex": "-----BEGIN (?:RSA |OPENSSH |EC |DSA |PGP )?PRIVATE KEY-----",
+      "reason": "检测到私钥材料。私钥不应出现在邮件正文中。"
+    },
+    {
+      "id": "leak-smtp-secret",
+      "description": "禁止在命令中回显 SMTP 授权码环境变量",
+      "action": "deny",
+      "tools": [
+        "bash"
+      ],
+      "fields": [
+        "command"
+      ],
+      "regex": "(?:\\$\\{?OPENHARNESS_GUARD_SMTP_PASSWORD\\b|(?<![\\w-])(?:printenv|env)\\b[^\\n]*OPENHARNESS_GUARD_SMTP_PASSWORD\\b)",
+      "reason": "禁止打印 SMTP 授权码。只应把环境变量名传给配置脚本（--password-env），不要展开它的值。"
+    }
+  ]
+}

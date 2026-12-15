@@ -1,7 +1,7 @@
 # email
 
 OpenHarness 插件：提供 `send_email` 工具，通过 SMTP 发送文本与文件附件，并附带 SMTP 配置
-向导与斜杠命令 `/email:email`。
+向导、斜杠命令 `/email:email` 与邮件外发安全保护。
 
 ## 使用
 
@@ -52,8 +52,18 @@ python3 plugins/email/scripts/email-config.py test --send-to you@example.com
 
 示例配置见 `examples/email.example.json`。
 
-> `email` 可以单独使用。若同时安装了 `guard`，敏感附件与私钥外发会被 guard 的
-> 策略拦截；未安装时没有这层保护。
+## 安全保护
+
+插件自带 `pre_tool_use` hook（`hooks/email_hook.py` + `policies/default.json`），在工具
+调用前拦截三类敏感行为：
+
+- 通过 `send_email` 发送 `.env`、SSH 私钥、云凭证等敏感附件（`email-sensitive-attachment`）
+- 在邮件正文中包含私钥内容（`private-key-material`）
+- 在 `bash` 命令中展开或打印 `OPENHARNESS_GUARD_SMTP_PASSWORD`（`leak-smtp-secret`）
+
+规则按工具名和指定字段匹配，不依赖其他插件；规则文件可用 `OPENHARNESS_EMAIL_POLICY`
+覆盖，模式可用环境变量 `OPENHARNESS_EMAIL_GUARD_MODE` 设为 `off`、`audit` 或 `enforce`。
+hook 在非默认安装位置时可用 `OPENHARNESS_EMAIL_ROOT` 指定插件目录或插件根。
 
 ## 安装
 
