@@ -3,6 +3,7 @@
 #
 # 只处理已经装在目标根目录里的插件：复制安装的插件会被覆盖重装，软链接安装的
 # 插件本来就指向仓库、无需更新。不会顺带安装未安装的插件。
+# 脚本保持通用，不要在此写死插件名。
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,7 +14,7 @@ usage() {
   cat <<'EOF'
 用法：
   ./scripts/update.sh                   # 重装已安装的本仓库插件
-  ./scripts/update.sh --only ask_image  # 只更新指定插件；可逗号分隔或重复 --only
+  ./scripts/update.sh --only <插件名>   # 只更新指定插件；可逗号分隔或重复 --only
   ./scripts/update.sh --dry-run         # 只打印将要更新什么
   ./scripts/update.sh /custom/plugins   # 操作自定义插件根目录
 
@@ -32,7 +33,7 @@ while [ "$#" -gt 0 ]; do
     --all) SELECT=""; shift ;;
     --only)
       if [ "$#" -lt 2 ] || [ -z "$2" ]; then
-        echo "--only 需要一个插件名，例如 --only ask_image" >&2
+        echo "--only 需要一个插件名，例如 --only <插件名>" >&2
         exit 1
       fi
       if [ -z "$SELECT" ]; then SELECT="$2"; else SELECT="$SELECT,$2"; fi
@@ -83,7 +84,7 @@ if [ "${#LINKED[@]}" -gt 0 ]; then
 fi
 if [ "${#FOREIGN[@]}" -gt 0 ]; then
   for name in "${FOREIGN[@]}"; do
-    echo "跳过 $DEST_ROOT/$name：plugin.json 的 name 不是 $name，可能不是本仓库的插件。" >&2
+    echo "跳过 $DEST_ROOT/$name：缺少本仓库来源标识，可能不是本仓库的插件。" >&2
   done
 fi
 if [ "${#MISSING[@]}" -gt 0 ]; then

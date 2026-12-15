@@ -93,6 +93,22 @@ class LifecycleScriptTest(unittest.TestCase):
         for name in ("ask_image", "guard-email"):
             self.assertIn(name, result.stdout)
 
+    def test_force_refuses_foreign_same_name_plugin(self) -> None:
+        """同名但不是本仓库的插件，即使 --force 也不能覆盖。"""
+        foreign = self.dest / "ask_image"
+        foreign.mkdir(parents=True)
+        (foreign / "plugin.json").write_text(
+            json.dumps({"name": "ask_image", "version": "9.9.9"}), encoding="utf-8"
+        )
+        keep = foreign / "KEEP"
+        keep.write_text("do not touch", encoding="utf-8")
+
+        result = self.install("--force", "--only", "ask_image")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("拒绝覆盖", result.stderr)
+        self.assertTrue(keep.is_file())
+
     @unittest.skipIf(os.name == "nt", "Windows 下软链接需要额外权限")
     def test_link_install_works(self) -> None:
         result = self.install("--link", "--only", "ask_image")
@@ -139,6 +155,32 @@ class LifecycleScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("不是本仓库的插件", result.stderr)
         self.assertTrue((foreign / "plugin.json").is_file())
+
+    def test_uninstall_skips_same_name_foreign_plugin(self) -> None:
+        """同名但缺少本仓库来源标识的目录不能删。"""
+        foreign = self.dest / "ask_image"
+        foreign.mkdir(parents=True)
+        (foreign / "plugin.json").write_text(
+            json.dumps({"name": "ask_image", "version": "9.9.9"}), encoding="utf-8"
+        )
+
+        result = self.uninstall("--only", "ask_image")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("不是本仓库的插件", result.stderr)
+        self.assertTrue((foreign / "plugin.json").is_file())
+
+    def test_uninstall_accepts_legacy_install_without_source(self) -> None:
+        self.install("--only", "ask_image")
+        manifest_path = self.dest / "ask_image" / "plugin.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest.pop("source")
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+        result = self.uninstall("--only", "ask_image")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.dest / "ask_image").exists())
 
     @unittest.skipIf(os.name == "nt", "Windows 下软链接需要额外权限")
     def test_uninstall_removes_symlink_but_keeps_repo(self) -> None:
@@ -202,6 +244,37 @@ class LifecycleScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("演练模式", result.stdout)
         self.assertTrue(marker.exists())
+
+    def test_update_skips_same_name_foreign_plugin(self) -> None:
+        foreign = self.dest / "ask_image"
+        foreign.mkdir(parents=True)
+        (foreign / "plugin.json").write_text(
+            json.dumps({"name": "ask_image", "version": "9.9.9"}), encoding="utf-8"
+        )
+
+        result = self.update("--only", "ask_image")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("跳过", result.stderr)
+        self.assertEqual(
+            json.loads((foreign / "plugin.json").read_text(encoding="utf-8"))["version"],
+            "9.9.9",
+        )
+
+    def test_update_migrates_legacy_install_without_source(self) -> None:
+        """旧版安装没有 source 字段，但 author.name 匹配时仍可更新并补上 source。"""
+        self.install("--only", "ask_image")
+        manifest_path = self.dest / "ask_image" / "plugin.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest.pop("source")
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+        result = self.update("--only", "ask_image")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("更新 ask_image", result.stdout)
+        installed = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(installed["source"], "openharness-plugins")
 
 
 if __name__ == "__main__":

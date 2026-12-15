@@ -119,9 +119,13 @@ python3 plugins/guard-email/scripts/guard-config.py test --send-to you@example.c
 
 约定：
 
-- 安装脚本只覆盖 `plugin.json` 中 `name` 与目录名一致的目标。
+- 只操作「`plugin.json` 的 `name` 与目录名一致，且带本仓库来源标识 `source: openharness-plugins`」
+  的目标（旧版安装缺少 `source` 时兼容 `author.name = biglanmao`）。
+- 同名但缺少来源标识的目录视为外部插件，即使 `install.sh --force` 也拒绝覆盖。
 - 软链接安装只删除链接本身，不会动仓库文件。
 - 卸载不会删除 `~/.openharness/guard-email.json` 等用户配置或审计日志。
+- 生命周期脚本保持通用；插件差异只通过 `plugin.json` 字段表达，不要在脚本里写死
+  插件名。
 
 ## 目录结构
 
@@ -156,12 +160,19 @@ python3 -m unittest discover -s tests -v
 
 新增插件：
 
-1. 新建 `plugins/<名称>/plugin.json`，`name` 必须与目录名一致。
+1. 新建 `plugins/<名称>/plugin.json`，`name` 必须与目录名一致，并写入
+   `"source": "openharness-plugins"`。
 2. 按需添加 `tools/`、`commands/`、`skills/` 等扩展目录，并在清单里声明。
 3. 同步更新 `tests/test_plugin_layout.py`，然后跑一遍上面的测试。
 
-安装、卸载与测试都依赖「目录名 == `plugin.json` 的 `name`」这一约定，新增插件时不要
-破坏它。
+清单里的可选安装提示字段（由生命周期脚本读取，无需改脚本）：
+
+- `install_hint`：安装完成后打印的提示；
+- `uninstall_hint`：卸载完成后打印的提示；
+- `hook_root_env`：带 hook 的插件在非默认安装位置提示使用的环境变量名。
+
+安装、卸载与测试都依赖「目录名 == `plugin.json` 的 `name`」与同一仓库 `source` 一致
+这两条约定，新增插件时不要破坏它们。
 
 ## 许可
 

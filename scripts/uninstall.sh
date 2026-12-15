@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # 从插件根目录移除本仓库安装的插件。
 #
-# 只删除「plugin.json 的 name 与目录名一致」的目标；符号链接只删链接本身，
-# 不动仓库。用户配置与审计日志不会被删除。
+# 只删除「plugin.json 的 name 与目录名一致且带本仓库来源标识」的目标；符号链接
+# 只删链接本身，不动仓库。用户配置与审计日志不会被删除。
+# 脚本保持通用，不要在此写死插件名。
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,12 +13,12 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 usage() {
   cat <<'EOF'
 用法：
-  ./scripts/uninstall.sh                # 从用户插件根移除本仓库的全部插件
-  ./scripts/uninstall.sh --list         # 列出插件及其安装状态，不删除
-  ./scripts/uninstall.sh --only ask_image  # 只移除指定插件；可逗号分隔或重复 --only
-  ./scripts/uninstall.sh --all          # 显式移除全部（默认；会重置 --only）
-  ./scripts/uninstall.sh --dry-run      # 只打印将要移除的内容
-  ./scripts/uninstall.sh /custom/plugins  # 操作自定义插件根目录
+  ./scripts/uninstall.sh                 # 从用户插件根移除本仓库的全部插件
+  ./scripts/uninstall.sh --list          # 列出插件及其安装状态，不删除
+  ./scripts/uninstall.sh --only <插件名> # 只移除指定插件；可逗号分隔或重复 --only
+  ./scripts/uninstall.sh --all           # 显式移除全部（默认；会重置 --only）
+  ./scripts/uninstall.sh --dry-run       # 只打印将要移除的内容
+  ./scripts/uninstall.sh /custom/plugins # 操作自定义插件根目录
 
 默认目标：${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins
 EOF
@@ -34,7 +35,7 @@ while [ "$#" -gt 0 ]; do
     --all) SELECT=""; shift ;;
     --only)
       if [ "$#" -lt 2 ] || [ -z "$2" ]; then
-        echo "--only 需要一个插件名，例如 --only ask_image" >&2
+        echo "--only 需要一个插件名，例如 --only <插件名>" >&2
         exit 1
       fi
       if [ -z "$SELECT" ]; then SELECT="$2"; else SELECT="$SELECT,$2"; fi
@@ -79,7 +80,7 @@ if [ "$LIST_ONLY" -eq 1 ]; then
   echo "插件状态（$DEST_ROOT）："
   for i in "${!PLUGIN_NAMES[@]}"; do
     name="${PLUGIN_NAMES[$i]}"
-    printf '  %-14s %s\n' "$name" "$(install_state "$DEST_ROOT/$name" "$name")"
+    printf '  %-12s %s\n' "$name" "$(install_state "$DEST_ROOT/$name" "$name")"
   done
   exit 0
 fi
@@ -114,7 +115,7 @@ for name in "${PLUGIN_NAMES[@]}"; do
       fi
       REMOVED+=("$name")
     else
-      echo "跳过 $target：plugin.json 的 name 不是 $name，可能不是本仓库的插件。" >&2
+      echo "跳过 $target：缺少本仓库来源标识，可能不是本仓库的插件。" >&2
       SKIPPED+=("$name")
     fi
   else
@@ -136,4 +137,17 @@ if [ "${#SKIPPED[@]}" -gt 0 ]; then
   echo "未处理：${SKIPPED[*]}（未安装或不属于本仓库）"
 fi
 
-echo "提示：插件配置（~/.openharness/guard-email.json）与审计日志不会被删除，需要时手动清理。"
+if [ "${#REMOVED[@]}" -gt 0 ]; then
+  for i in "${!PLUGIN_NAMES[@]}"; do
+    name="${PLUGIN_NAMES[$i]}"
+    case " ${REMOVED[*]} " in
+      *" $name "*) ;;
+      *) continue ;;
+    esac
+    hint="$(plugin_manifest_field "${PLUGIN_DIRS[$i]}/plugin.json" uninstall_hint)"
+    if [ -n "$hint" ]; then
+      echo "提示：$hint"
+    fi
+  done
+  echo "提示：用户配置（如 ${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/ 下的配置文件）与审计日志不会被删除，需要时手动清理。"
+fi

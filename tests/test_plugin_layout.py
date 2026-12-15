@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGINS = ROOT / "plugins"
+SOURCE_MARKER = "openharness-plugins"
 
 
 def discover_plugins() -> list[Path]:
@@ -30,6 +31,11 @@ class PluginCollectionTest(unittest.TestCase):
                 manifest["name"],
                 plugin_root.name,
                 f"{manifest_path} 的 name 必须与目录名一致（安装脚本依赖该约定）",
+            )
+            self.assertEqual(
+                manifest.get("source"),
+                SOURCE_MARKER,
+                f"{plugin_root} 缺少本仓库来源标识 source",
             )
             self.assertTrue(manifest["version"], f"{plugin_root} 缺少 version")
             self.assertTrue(manifest["description"], f"{plugin_root} 缺少 description")

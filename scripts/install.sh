@@ -2,6 +2,7 @@
 # 把本仓库 plugins/ 下的插件安装到插件根目录。
 #
 # 仓库按插件拆分：每个插件自成一包（plugins/<名称>），可以整包装，也可以只挑其中几个装。
+# 脚本保持通用，不要在此写死插件名。
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,7 +14,7 @@ usage() {
 用法：
   ./scripts/install.sh                      # 复制安装 plugins/ 下的全部插件
   ./scripts/install.sh --list               # 列出仓库里的插件，不安装
-  ./scripts/install.sh --only ask_image     # 只安装指定插件；可逗号分隔或重复 --only
+  ./scripts/install.sh --only <插件名>      # 只安装指定插件；可逗号分隔或重复 --only
   ./scripts/install.sh --all                # 显式安装全部（默认；会重置 --only）
   ./scripts/install.sh --link               # 软链接（开发用，修改立即生效）
   ./scripts/install.sh --force              # 覆盖已有安装
@@ -36,7 +37,7 @@ while [ "$#" -gt 0 ]; do
     --all) SELECT=""; shift ;;
     --only)
       if [ "$#" -lt 2 ] || [ -z "$2" ]; then
-        echo "--only 需要一个插件名，例如 --only ask_image 或 --only ask_image,guard-email" >&2
+        echo "--only 需要一个插件名，例如 --only <插件名> 或 --only <插件名>,<插件名>" >&2
         exit 1
       fi
       # 允许多次 --only，累加成逗号分隔的列表。
@@ -63,7 +64,7 @@ discover_plugins "$SRC_PLUGINS"
 if [ "$LIST_ONLY" -eq 1 ]; then
   echo "可安装插件（$SRC_PLUGINS）："
   for i in "${!PLUGIN_NAMES[@]}"; do
-    printf '  %-14s %-8s %s\n' "${PLUGIN_NAMES[$i]}" "${PLUGIN_VERSIONS[$i]}" "${PLUGIN_DESCRIPTIONS[$i]}"
+    printf '  %-12s %-8s %s\n' "${PLUGIN_NAMES[$i]}" "${PLUGIN_VERSIONS[$i]}" "${PLUGIN_DESCRIPTIONS[$i]}"
   done
   exit 0
 fi
@@ -71,13 +72,25 @@ fi
 select_plugins "$SELECT"
 
 # 先整体检查冲突，避免装到一半失败。
+# 同名但来源标识不匹配的目标视为外部插件：即使 --force 也拒绝覆盖。
 CONFLICTS=()
+FOREIGN=()
 for name in "${PLUGIN_NAMES[@]}"; do
   dest="$DEST_ROOT/$name"
   if [ -e "$dest" ] || [ -L "$dest" ]; then
-    CONFLICTS+=("$name")
+    if is_our_plugin "$dest" "$name"; then
+      CONFLICTS+=("$name")
+    else
+      FOREIGN+=("$name")
+    fi
   fi
 done
+if [ "${#FOREIGN[@]}" -gt 0 ]; then
+  for name in "${FOREIGN[@]}"; do
+    echo "拒绝覆盖 $DEST_ROOT/$name：缺少本仓库插件来源标识（plugin.json name 须为 $name 且 source=$PLUGIN_SOURCE_MARKER，或旧版 author.name=$LEGACY_AUTHOR_NAME）。" >&2
+  done
+  exit 1
+fi
 if [ "${#CONFLICTS[@]}" -gt 0 ] && [ "$FORCE" -ne 1 ]; then
   echo "以下插件已存在于 $DEST_ROOT：${CONFLICTS[*]}" >&2
   echo "如需覆盖，请运行：$0 --force（软链接请用 --force --link）" >&2
@@ -123,7 +136,16 @@ echo
 echo "已安装插件：${PLUGIN_NAMES[*]}（$DEST_ROOT）"
 echo "未安装的插件不会加载；需要更多插件时重跑本脚本并加 --only <名称>。"
 echo "下一步："
-if [ "$DEST_ROOT" = "$(ohmo_plugins_root)" ]; then
+DEFAULT_USER_ROOT="$(default_plugins_root)"
+OHMO_ROOT="$(ohmo_plugins_root)"
+if [ "$LINK" -eq 0 ] && [ "$DEST_ROOT" != "$DEFAULT_USER_ROOT" ] && [ "$DEST_ROOT" != "$OHMO_ROOT" ]; then
+  for i in "${!PLUGIN_DIRS[@]}"; do
+    hook_root_env="$(plugin_manifest_field "${PLUGIN_DIRS[$i]}/plugin.json" hook_root_env)"
+    [ -n "$hook_root_env" ] || continue
+    echo "  * 非默认安装位置，${PLUGIN_NAMES[$i]} 的 hook 需要显式指路：export $hook_root_env=\"$DEST_ROOT/${PLUGIN_NAMES[$i]}\""
+  done
+fi
+if [ "$DEST_ROOT" = "$OHMO_ROOT" ]; then
   echo "  * 已安装到 ohmo 工作区，启动 ohmo 即可加载（运行 /plugin 查看）"
 else
   echo "  * 启动 oh，运行 /plugin 或 /reload-plugins 确认已加载"
@@ -131,8 +153,9 @@ fi
 if [ "$LINK" -eq 0 ]; then
   echo "  * 开发时可用 ./scripts/install.sh --link 软链接安装，改代码后无需重装"
 fi
-case " ${PLUGIN_NAMES[*]} " in
-  *" guard-email "*)
-    echo "  * guard-email：配置 SMTP 后可运行 /guard-email:email status 验证（见插件 examples/）"
-    ;;
-esac
+for i in "${!PLUGIN_DIRS[@]}"; do
+  hint="$(plugin_manifest_field "${PLUGIN_DIRS[$i]}/plugin.json" install_hint)"
+  if [ -n "$hint" ]; then
+    echo "  * ${PLUGIN_NAMES[$i]}：$hint"
+  fi
+done
