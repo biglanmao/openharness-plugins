@@ -48,6 +48,21 @@ class PluginCollectionTest(unittest.TestCase):
             names.append(manifest["name"])
         self.assertEqual(len(names), len(set(names)), "插件名称重复")
 
+    def test_every_plugin_has_docs(self) -> None:
+        """每个插件在自身目录下维护 README，根 README 只做集合总览。"""
+        for manifest_path in discover_plugins():
+            plugin_root = manifest_path.parent
+            self.assertTrue(
+                (plugin_root / "README.md").is_file(),
+                f"{plugin_root.name} 缺少 README.md",
+            )
+
+    def test_root_readme_links_plugin_docs(self) -> None:
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for manifest_path in discover_plugins():
+            name = manifest_path.parent.name
+            self.assertIn(f"plugins/{name}/README.md", readme)
+
     def test_each_plugin_is_self_contained(self) -> None:
         """插件必须能单独安装：清单里的路径不得指向插件目录之外。"""
         for manifest_path in discover_plugins():
