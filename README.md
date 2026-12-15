@@ -20,30 +20,108 @@ OpenHarness 提供的运行时。
 
 ## 环境要求
 
-- OpenHarness
-- Python 3.10+（插件代码使用了 `str | None` 等新语法）
+- 已安装 [OpenHarness](https://github.com/HKUDS/OpenHarness)，命令行里能运行 `oh`（或 `openharness`）
+- `git`（克隆本仓库）
+- Python 3.10+（插件代码使用了 `str | None` 等新语法，生命周期脚本也依赖 `python3`）
 - `bash` 与 `tar`（仅安装/更新/卸载脚本需要）
 
 ## 安装
 
+下面是从「只拿到一个 git 地址」到插件被 OpenHarness 加载的完整流程。
+
+### 1. 克隆仓库
+
 ```bash
-./scripts/install.sh --list               # 查看仓库里的插件
-./scripts/install.sh                      # 安装全部插件到 ~/.openharness/plugins
-./scripts/install.sh --only ask_image     # 只安装一个插件（可逗号分隔）
-./scripts/install.sh --link               # 软链接安装，改代码立即生效
-./scripts/install.sh --force              # 覆盖已有安装
+git clone https://github.com/biglanmao/openharness-plugins.git
+cd openharness-plugins
+```
+
+用 SSH 也可以：`git clone git@github.com:biglanmao/openharness-plugins.git`。
+已经下载过源码的话，直接 `cd` 进仓库目录，从下一步开始。
+
+### 2. 查看仓库里有哪些插件
+
+```bash
+./scripts/install.sh --list
+```
+
+会列出每个插件的名称、版本和一句话说明，供下面的 `--only` 使用。
+
+### 3. 安装插件
+
+装全部插件（默认安装到用户级插件根 `~/.openharness/plugins`）：
+
+```bash
+./scripts/install.sh
+```
+
+或者只装需要的插件（名称可逗号分隔，也可重复 `--only`）：
+
+```bash
+./scripts/install.sh --only ask_image
+./scripts/install.sh --only ask_image,guard-email
+```
+
+常用选项：
+
+```bash
+./scripts/install.sh --link               # 软链接安装，改仓库代码立即生效（开发用）
+./scripts/install.sh --force              # 覆盖已有的本仓库插件
 ./scripts/install.sh --user               # 安装到用户级插件根（默认）
 ./scripts/install.sh --project            # 安装到当前项目 .openharness/plugins
 ./scripts/install.sh --ohmo               # 安装到 ohmo 工作区插件根
 ./scripts/install.sh /custom/plugins      # 安装到自定义插件根目录
 ```
 
+安装脚本会遍历 `plugins/*/plugin.json` 发现插件并复制到
+`<插件根>/<插件名>`，同时排除 `.git`、`.venv`、`__pycache__` 等目录。已有同名但缺少本仓库
+来源标识的目录会被视为外部插件，即使 `--force` 也拒绝覆盖。
+
+各范围的目标路径：
+
+| 选项 | 目标目录 |
+| --- | --- |
+| `--user`（默认） | `${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins/<插件名>` |
+| `--project` | 当前目录的 `.openharness/plugins/<插件名>` |
+| `--ohmo` | `${OHMO_WORKSPACE:-$HOME/.ohmo}/plugins/<插件名>` |
+| 位置参数 | 你传入的插件根目录 |
+
 `--project` 安装到当前目录的 `.openharness/plugins`，需在
 `${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/settings.json` 中开启
-`allow_project_plugins` 后才会加载；`--ohmo` 安装到
-`${OHMO_WORKSPACE:-$HOME/.ohmo}/plugins`。
+`allow_project_plugins` 后才会加载：
 
-安装完成后启动 `oh`，运行 `/plugin` 或 `/reload-plugins` 确认插件已加载。
+```json
+{
+  "allow_project_plugins": true
+}
+```
+
+### 4. 验证安装
+
+```bash
+oh
+```
+
+在 `oh` 中运行：
+
+```text
+/plugin            # 列表里应出现已安装的插件，如 ask_image 0.1.0、guard-email 0.1.0
+/reload-plugins    # 修改插件或重新安装后重新加载
+```
+
+插件各自的 SMTP 配置、工具用法与注意事项见上方插件列表里的 README 链接。
+
+### 手动安装（可选）
+
+不使用脚本时，也可以把插件目录直接复制到插件根：
+
+```bash
+mkdir -p "${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins"
+cp -R plugins/ask_image "${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins/"
+```
+
+或在 `oh` 中执行 `/plugin install /path/to/openharness-plugins/plugins/ask_image`。
+脚本会额外校验清单、支持按名称挑选并过滤缓存目录，日常更推荐用脚本。
 
 ## 更新与卸载
 
