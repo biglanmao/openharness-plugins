@@ -68,14 +68,14 @@ class LifecycleScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((self.dest / "ask_image" / "plugin.json").is_file())
         self.assertFalse(
-            (self.dest / "guard-email").exists(),
-            "--only ask_image 不应该顺带装上 guard-email",
+            (self.dest / "email").exists(),
+            "--only ask_image 不应该顺带装上 email",
         )
 
     def test_install_marks_scripts_executable(self) -> None:
         result = self.install()
         self.assertEqual(result.returncode, 0, result.stderr)
-        script = self.dest / "guard-email" / "scripts" / "guard-config.py"
+        script = self.dest / "email" / "scripts" / "email-config.py"
         self.assertTrue(os.access(script, os.X_OK), f"{script} 缺少可执行位")
 
     def test_existing_install_requires_force(self) -> None:
@@ -92,7 +92,7 @@ class LifecycleScriptTest(unittest.TestCase):
     def test_list_reports_every_plugin(self) -> None:
         result = self.install("--list")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for name in ("ask_image", "guard-email"):
+        for name in ("ask_image", "email"):
             self.assertIn(name, result.stdout)
 
     def test_force_refuses_foreign_same_name_plugin(self) -> None:
@@ -155,15 +155,15 @@ class LifecycleScriptTest(unittest.TestCase):
     # --- uninstall ---------------------------------------------------
 
     def test_uninstall_removes_only_selected_plugin(self) -> None:
-        self.install("--only", "ask_image,guard-email")
+        self.install("--only", "ask_image,email")
         result = self.uninstall("--only", "ask_image")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.dest / "ask_image").exists())
-        self.assertTrue((self.dest / "guard-email" / "plugin.json").is_file())
+        self.assertTrue((self.dest / "email" / "plugin.json").is_file())
 
     def test_uninstall_all_plugins(self) -> None:
-        self.install("--only", "ask_image,guard-email")
+        self.install("--only", "ask_image,email")
         result = self.uninstall()
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -234,7 +234,7 @@ class LifecycleScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("ask_image", result.stdout)
         self.assertIn("复制", result.stdout)
-        self.assertIn("未安装", result.stdout)  # guard-email 没装
+        self.assertIn("未安装", result.stdout)  # email 没装
 
     # --- update ------------------------------------------------------
 
@@ -256,7 +256,7 @@ class LifecycleScriptTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("未安装", result.stdout)
-        self.assertFalse((self.dest / "guard-email").exists())
+        self.assertFalse((self.dest / "email").exists())
 
     @unittest.skipIf(os.name == "nt", "Windows 下软链接需要额外权限")
     def test_update_skips_symlink_install(self) -> None:

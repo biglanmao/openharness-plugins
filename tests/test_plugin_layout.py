@@ -102,19 +102,19 @@ class PluginCollectionTest(unittest.TestCase):
 
 
 class PluginLayoutTest(unittest.TestCase):
-    def test_guard_email_plugin_layout(self) -> None:
-        plugin = PLUGINS / "guard-email"
+    def test_email_plugin_layout(self) -> None:
+        plugin = PLUGINS / "email"
         for relative in (
             "plugin.json",
             "tools/send_email.py",
             "lib/mailer.py",
-            "scripts/guard-config.py",
+            "scripts/email-config.py",
             "commands/email.md",
-            "examples/guard-email.example.json",
+            "examples/email.example.json",
         ):
-            self.assertTrue((plugin / relative).is_file(), f"guard-email 缺少 {relative}")
+            self.assertTrue((plugin / relative).is_file(), f"email 缺少 {relative}")
         manifest = json.loads((plugin / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["name"], "guard-email")
+        self.assertEqual(manifest["name"], "email")
         self.assertEqual(manifest.get("tools_dir", "tools"), "tools")
 
     def test_ask_image_plugin_layout(self) -> None:

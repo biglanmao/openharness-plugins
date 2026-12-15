@@ -1,7 +1,7 @@
-# guard-email
+# email
 
 OpenHarness 插件：提供 `send_email` 工具，通过 SMTP 发送文本与文件附件，并附带 SMTP 配置
-向导与斜杠命令 `/guard-email:email`。
+向导与斜杠命令 `/email:email`。
 
 ## 使用
 
@@ -20,21 +20,21 @@ send_email(
 
 ```bash
 # 仓库内直接运行
-python3 plugins/guard-email/scripts/guard-config.py setup
+python3 plugins/email/scripts/email-config.py setup
 
 # 安装后
-python3 ~/.openharness/plugins/guard-email/scripts/guard-config.py setup
+python3 ~/.openharness/plugins/email/scripts/email-config.py setup
 ```
 
 向导支持 `qq`、`163`、`126`、`gmail`、`outlook` 与自定义 SMTP 预设，也支持：
 
 ```bash
-python3 plugins/guard-email/scripts/guard-config.py show
-python3 plugins/guard-email/scripts/guard-config.py test
-python3 plugins/guard-email/scripts/guard-config.py test --send-to you@example.com
+python3 plugins/email/scripts/email-config.py show
+python3 plugins/email/scripts/email-config.py test
+python3 plugins/email/scripts/email-config.py test --send-to you@example.com
 ```
 
-配置文件默认写入 `${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/guard-email.json`。
+配置文件默认写入 `${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/email.json`。
 环境变量优先级高于配置文件：
 
 | 变量 | 作用 |
@@ -50,9 +50,9 @@ python3 plugins/guard-email/scripts/guard-config.py test --send-to you@example.c
 | `OPENHARNESS_GUARD_EMAIL_ALLOWLIST` | 收件人白名单，如 `a@b.com,@corp.com`；留空不限制 |
 | `OPENHARNESS_GUARD_EMAIL_MAX_BYTES` | 附件总大小上限，默认 20 MiB |
 
-示例配置见 `examples/guard-email.example.json`。
+示例配置见 `examples/email.example.json`。
 
-> `guard-email` 可以单独使用。若同时安装了 `guard`，敏感附件与私钥外发会被 guard 的
+> `email` 可以单独使用。若同时安装了 `guard`，敏感附件与私钥外发会被 guard 的
 > 策略拦截；未安装时没有这层保护。
 
 ## 安装
@@ -60,8 +60,8 @@ python3 plugins/guard-email/scripts/guard-config.py test --send-to you@example.c
 在仓库根运行：
 
 ```bash
-./scripts/install.sh --only guard-email
+./scripts/install.sh --only email
 ```
 
 安装后启动 `oh`，运行 `/plugin` 或 `/reload-plugins` 确认已加载；配置 SMTP 后可运行
-`/guard-email:email status` 验证。
+`/email:email status` 验证。

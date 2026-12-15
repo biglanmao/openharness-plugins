@@ -11,12 +11,12 @@ OpenHarness 提供的运行时。
 | 插件 | 类型 | 能力 |
 | --- | --- | --- |
 | [`ask_image`](plugins/ask_image/README.md) | 工具 | 就图片内容回答一个具体问题，适合读取报错、按钮文案、表格等定向信息 |
-| [`guard-email`](plugins/guard-email/README.md) | 工具 + 命令 | 通过 SMTP 发送文本与文件附件，附配置向导和 `/guard-email:email` 命令 |
+| [`email`](plugins/email/README.md) | 工具 + 命令 | 通过 SMTP 发送文本与文件附件，附配置向导和 `/email:email` 命令 |
 
 每个插件的用法、配置与注意事项见各自的 README：
 
 - [ask_image](plugins/ask_image/README.md)
-- [guard-email](plugins/guard-email/README.md)
+- [email](plugins/email/README.md)
 
 ## 环境要求
 
@@ -59,7 +59,7 @@ cd openharness-plugins
 
 ```bash
 ./scripts/install.sh --only ask_image
-./scripts/install.sh --only ask_image,guard-email
+./scripts/install.sh --only ask_image,email
 ```
 
 常用选项：
@@ -105,7 +105,7 @@ oh
 在 `oh` 中运行：
 
 ```text
-/plugin            # 列表里应出现已安装的插件，如 ask_image 0.1.0、guard-email 0.1.0
+/plugin            # 列表里应出现已安装的插件，如 ask_image 0.1.0、email 0.1.0
 /reload-plugins    # 修改插件或重新安装后重新加载
 ```
 
@@ -145,7 +145,7 @@ cp -R plugins/ask_image "${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins/"
   `author.name = biglanmao`）。
 - 同名但缺少来源标识的目录视为外部插件，即使 `install.sh --force` 也拒绝覆盖。
 - 软链接安装只删除链接本身，不会动仓库文件。
-- 卸载不会删除 `~/.openharness/guard-email.json` 等用户配置或审计日志。
+- 卸载不会删除 `~/.openharness/email.json` 等用户配置或审计日志。
 - 生命周期脚本保持通用；插件差异只通过 `plugin.json` 字段表达，不要在脚本里写死
   插件名。
 
@@ -158,14 +158,14 @@ cp -R plugins/ask_image "${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins/"
 │   │   ├── README.md
 │   │   ├── plugin.json
 │   │   └── tools/ask_image.py
-│   └── guard-email/
+│   └── email/
 │       ├── README.md
 │       ├── plugin.json
 │       ├── tools/send_email.py
 │       ├── lib/mailer.py
-│       ├── scripts/guard-config.py
+│       ├── scripts/email-config.py
 │       ├── commands/email.md
-│       └── examples/guard-email.example.json
+│       └── examples/email.example.json
 ├── scripts/
 │   ├── common.sh
 │   ├── install.sh

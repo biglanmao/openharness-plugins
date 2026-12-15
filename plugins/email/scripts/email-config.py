@@ -2,12 +2,12 @@
 """guard 邮箱配置向导：交互式写入 SMTP 配置并测试连接。
 
 用法：
-  python3 scripts/guard-config.py setup     # 交互式配置并测试
-  python3 scripts/guard-config.py show      # 查看非敏感配置
-  python3 scripts/guard-config.py test      # 只测试连接与登录
-  python3 scripts/guard-config.py test --send-to you@example.com  # 发测试邮件
+  python3 scripts/email-config.py setup     # 交互式配置并测试
+  python3 scripts/email-config.py show      # 查看非敏感配置
+  python3 scripts/email-config.py test      # 只测试连接与登录
+  python3 scripts/email-config.py test --send-to you@example.com  # 发测试邮件
 
-配置默认写入 ``${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/guard-email.json``，
+配置默认写入 ``${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/email.json``，
 文件权限设为 600。授权码通过 getpass 隐藏输入，不会回显、不会写入 shell 历史。
 """
 

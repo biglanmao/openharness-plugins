@@ -36,7 +36,7 @@ class SendEmailTool(BaseTool):
     name = "send_email"
     description = (
         "通过 SMTP 把文本内容和本地文件附件发送到指定邮箱。"
-        "需要预先配置 SMTP 环境变量或 ~/.openharness/guard-email.json；"
+        "需要预先配置 SMTP 环境变量或 ~/.openharness/email.json；"
         "发送是外部副作用，请确认收件人与附件内容。"
     )
     input_model = SendEmailInput

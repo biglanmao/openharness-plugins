@@ -4,7 +4,7 @@
 
 配置优先级：环境变量 > 配置文件 > 默认值。
 
-配置文件默认位置：``~/.openharness/guard-email.json``，可用
+配置文件默认位置：``~/.openharness/email.json``，可用
 ``OPENHARNESS_GUARD_EMAIL_CONFIG`` 覆盖。示例：
 
 .. code-block:: json
@@ -81,7 +81,7 @@ def default_config_path(env: Mapping[str, str] | None = None) -> Path:
     """Return the default plugin config path, following OpenHarness's config dir."""
     base = (os.environ if env is None else env).get("OPENHARNESS_CONFIG_DIR")
     root = Path(base).expanduser() if base else Path.home() / ".openharness"
-    return root / "guard-email.json"
+    return root / "email.json"
 
 
 def _load_config_file(env: Mapping[str, str], config_path: str | Path | None) -> dict[str, Any]:
