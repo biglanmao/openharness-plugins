@@ -103,8 +103,27 @@ default_plugins_root() {
   echo "${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins"
 }
 
+project_plugins_root() {
+  echo "$PWD/.openharness/plugins"
+}
+
 ohmo_plugins_root() {
   echo "${OHMO_WORKSPACE:-$HOME/.ohmo}/plugins"
+}
+
+# 把 --user / --project / --ohmo（scope）或位置参数（positional）解析为插件根目录。
+resolve_plugins_root() {
+  local scope="$1" positional="$2"
+  if [ -n "$scope" ] && [ -n "$positional" ]; then
+    die "不能同时指定 --user/--project/--ohmo 与自定义插件根目录：$positional"
+  fi
+  case "$scope" in
+    "") echo "${positional:-$(default_plugins_root)}" ;;
+    user) echo "$(default_plugins_root)" ;;
+    project) echo "$(project_plugins_root)" ;;
+    ohmo) echo "$(ohmo_plugins_root)" ;;
+    *) die "未知安装范围：$scope" ;;
+  esac
 }
 
 # 判断目录是否是本仓库的插件：目录名 == manifest.name，且带本仓库来源标识。

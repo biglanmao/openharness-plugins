@@ -18,20 +18,27 @@ usage() {
   ./scripts/uninstall.sh --only <插件名> # 只移除指定插件；可逗号分隔或重复 --only
   ./scripts/uninstall.sh --all           # 显式移除全部（默认；会重置 --only）
   ./scripts/uninstall.sh --dry-run       # 只打印将要移除的内容
+  ./scripts/uninstall.sh --user          # 操作用户级插件根（默认）
+  ./scripts/uninstall.sh --project       # 操作当前项目的 .openharness/plugins
+  ./scripts/uninstall.sh --ohmo          # 操作 ohmo 工作区插件根
   ./scripts/uninstall.sh /custom/plugins # 操作自定义插件根目录
 
-默认目标：${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins
+默认目标（--user）：${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins
 EOF
 }
 
 DRY_RUN=0
 LIST_ONLY=0
+SCOPE=""
 SELECT=""
 POSITIONAL=()
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --dry-run) DRY_RUN=1; shift ;;
+    --user) SCOPE="user"; shift ;;
+    --project) SCOPE="project"; shift ;;
+    --ohmo) SCOPE="ohmo"; shift ;;
     --all) SELECT=""; shift ;;
     --only)
       if [ "$#" -lt 2 ] || [ -z "$2" ]; then
@@ -54,7 +61,7 @@ done
 
 SRC="$(cd "$HERE/.." && pwd)"
 discover_plugins "$SRC/plugins"
-DEST_ROOT="${POSITIONAL[0]:-$(default_plugins_root)}"
+DEST_ROOT="$(resolve_plugins_root "$SCOPE" "${POSITIONAL[0]:-}")"
 
 case "$DEST_ROOT" in
   ""|"/"|"$HOME"|"$HOME/") die "拒绝在 $DEST_ROOT 上执行移除，请指定插件根目录。" ;;

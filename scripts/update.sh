@@ -16,6 +16,9 @@ usage() {
   ./scripts/update.sh                   # 重装已安装的本仓库插件
   ./scripts/update.sh --only <插件名>   # 只更新指定插件；可逗号分隔或重复 --only
   ./scripts/update.sh --dry-run         # 只打印将要更新什么
+  ./scripts/update.sh --user            # 操作用户级插件根（默认）
+  ./scripts/update.sh --project         # 操作当前项目的 .openharness/plugins
+  ./scripts/update.sh --ohmo            # 操作 ohmo 工作区插件根
   ./scripts/update.sh /custom/plugins   # 操作自定义插件根目录
 
 不会安装尚未安装的插件；那一步请用 ./scripts/install.sh --only <名称>。
@@ -24,12 +27,16 @@ EOF
 }
 
 DRY_RUN=0
+SCOPE=""
 SELECT=""
 POSITIONAL=()
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --dry-run) DRY_RUN=1; shift ;;
+    --user) SCOPE="user"; shift ;;
+    --project) SCOPE="project"; shift ;;
+    --ohmo) SCOPE="ohmo"; shift ;;
     --all) SELECT=""; shift ;;
     --only)
       if [ "$#" -lt 2 ] || [ -z "$2" ]; then
@@ -51,7 +58,7 @@ done
 
 SRC="$(cd "$HERE/.." && pwd)"
 discover_plugins "$SRC/plugins"
-DEST_ROOT="${POSITIONAL[0]:-$(default_plugins_root)}"
+DEST_ROOT="$(resolve_plugins_root "$SCOPE" "${POSITIONAL[0]:-}")"
 select_plugins "$SELECT"
 
 TO_UPDATE=()

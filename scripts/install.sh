@@ -18,15 +18,19 @@ usage() {
   ./scripts/install.sh --all                # 显式安装全部（默认；会重置 --only）
   ./scripts/install.sh --link               # 软链接（开发用，修改立即生效）
   ./scripts/install.sh --force              # 覆盖已有安装
+  ./scripts/install.sh --user               # 安装到用户级插件根（默认）
+  ./scripts/install.sh --project            # 安装到当前项目的 .openharness/plugins
+  ./scripts/install.sh --ohmo               # 安装到 ohmo 工作区插件根
   ./scripts/install.sh /custom/plugins      # 安装到自定义插件根目录
 
-默认目标：${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins/<插件名>
+默认目标（--user）：${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/plugins/<插件名>
 EOF
 }
 
 FORCE=0
 LINK=0
 LIST_ONLY=0
+SCOPE=""
 SELECT=""
 POSITIONAL=()
 
@@ -34,6 +38,9 @@ while [ "$#" -gt 0 ]; do
   case "$1" in
     --force) FORCE=1; shift ;;
     --link) LINK=1; shift ;;
+    --user) SCOPE="user"; shift ;;
+    --project) SCOPE="project"; shift ;;
+    --ohmo) SCOPE="ohmo"; shift ;;
     --all) SELECT=""; shift ;;
     --only)
       if [ "$#" -lt 2 ] || [ -z "$2" ]; then
@@ -57,7 +64,7 @@ done
 
 SRC="$(cd "$HERE/.." && pwd)"
 SRC_PLUGINS="$SRC/plugins"
-DEST_ROOT="${POSITIONAL[0]:-$(default_plugins_root)}"
+DEST_ROOT="$(resolve_plugins_root "$SCOPE" "${POSITIONAL[0]:-}")"
 
 discover_plugins "$SRC_PLUGINS"
 
@@ -145,7 +152,10 @@ if [ "$LINK" -eq 0 ] && [ "$DEST_ROOT" != "$DEFAULT_USER_ROOT" ] && [ "$DEST_ROO
     echo "  * 非默认安装位置，${PLUGIN_NAMES[$i]} 的 hook 需要显式指路：export $hook_root_env=\"$DEST_ROOT/${PLUGIN_NAMES[$i]}\""
   done
 fi
-if [ "$DEST_ROOT" = "$OHMO_ROOT" ]; then
+PROJECT_ROOT="$(project_plugins_root)"
+if [ "$DEST_ROOT" = "$PROJECT_ROOT" ]; then
+  echo "  * 已安装到当前项目的 .openharness/plugins；需在 ${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/settings.json 开启 allow_project_plugins 后才会加载"
+elif [ "$DEST_ROOT" = "$OHMO_ROOT" ]; then
   echo "  * 已安装到 ohmo 工作区，启动 ohmo 即可加载（运行 /plugin 查看）"
 else
   echo "  * 启动 oh，运行 /plugin 或 /reload-plugins 确认已加载"

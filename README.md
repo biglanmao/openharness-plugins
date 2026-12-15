@@ -32,8 +32,16 @@ OpenHarness 提供的运行时。
 ./scripts/install.sh --only ask_image     # 只安装一个插件（可逗号分隔）
 ./scripts/install.sh --link               # 软链接安装，改代码立即生效
 ./scripts/install.sh --force              # 覆盖已有安装
+./scripts/install.sh --user               # 安装到用户级插件根（默认）
+./scripts/install.sh --project            # 安装到当前项目 .openharness/plugins
+./scripts/install.sh --ohmo               # 安装到 ohmo 工作区插件根
 ./scripts/install.sh /custom/plugins      # 安装到自定义插件根目录
 ```
+
+`--project` 安装到当前目录的 `.openharness/plugins`，需在
+`${OPENHARNESS_CONFIG_DIR:-$HOME/.openharness}/settings.json` 中开启
+`allow_project_plugins` 后才会加载；`--ohmo` 安装到
+`${OHMO_WORKSPACE:-$HOME/.ohmo}/plugins`。
 
 安装完成后启动 `oh`，运行 `/plugin` 或 `/reload-plugins` 确认插件已加载。
 
@@ -43,10 +51,12 @@ OpenHarness 提供的运行时。
 ./scripts/update.sh                       # 把已安装的插件更新为当前 checkout
 ./scripts/update.sh --only ask_image
 ./scripts/update.sh --dry-run             # 只打印将要更新什么
+./scripts/update.sh --user|--project|--ohmo
 
 ./scripts/uninstall.sh --list             # 查看安装状态
 ./scripts/uninstall.sh --only ask_image   # 只卸载指定插件
 ./scripts/uninstall.sh --dry-run          # 演练，不实际删除
+./scripts/uninstall.sh --user|--project|--ohmo
 ./scripts/uninstall.sh                    # 卸载本仓库安装的全部插件
 ```
 

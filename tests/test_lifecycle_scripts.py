@@ -32,7 +32,9 @@ class LifecycleScriptTest(unittest.TestCase):
 
     # --- helpers -----------------------------------------------------
 
-    def run_script(self, script: Path, *args: str) -> subprocess.CompletedProcess:
+    def run_script(
+        self, script: Path, *args: str, cwd: Path | None = None
+    ) -> subprocess.CompletedProcess:
         env = {
             key: value
             for key, value in os.environ.items()
@@ -41,7 +43,7 @@ class LifecycleScriptTest(unittest.TestCase):
         env["HOME"] = str(self.root / "home")
         return subprocess.run(
             [BASH, str(script), *args],
-            cwd=ROOT,
+            cwd=cwd or ROOT,
             env=env,
             capture_output=True,
             text=True,
@@ -117,6 +119,38 @@ class LifecycleScriptTest(unittest.TestCase):
         installed = self.dest / "ask_image"
         self.assertTrue(installed.is_symlink())
         self.assertEqual(installed.resolve(), (ROOT / "plugins" / "ask_image").resolve())
+
+    def test_user_scope_installs_under_home(self) -> None:
+        result = self.run_script(INSTALL, "--user", "--only", "ask_image")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        installed = self.root / "home" / ".openharness" / "plugins" / "ask_image" / "plugin.json"
+        self.assertTrue(installed.is_file())
+
+    def test_project_scope_installs_in_current_project(self) -> None:
+        result = self.run_script(
+            INSTALL, "--project", "--only", "ask_image", cwd=self.root
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        installed = self.root / ".openharness" / "plugins" / "ask_image" / "plugin.json"
+        self.assertTrue(installed.is_file())
+        self.assertIn("allow_project_plugins", result.stdout)
+
+    def test_ohmo_scope_installs_in_workspace(self) -> None:
+        result = self.run_script(INSTALL, "--ohmo", "--only", "ask_image")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        installed = self.root / "home" / ".ohmo" / "plugins" / "ask_image" / "plugin.json"
+        self.assertTrue(installed.is_file())
+
+    def test_scope_conflicts_with_custom_root(self) -> None:
+        result = self.run_script(
+            INSTALL, "--project", "--only", "ask_image", str(self.dest)
+        )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("不能同时指定", result.stderr)
 
     # --- uninstall ---------------------------------------------------
 
